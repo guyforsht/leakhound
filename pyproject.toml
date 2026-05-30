@@ -1,0 +1,60 @@
+# pyproject.toml is the single, standardized config file for a modern Python
+# project (defined by PEP 621). It replaces the old setup.py / setup.cfg /
+# requirements.txt sprawl: metadata, dependencies, the build system, and tool
+# config (ruff, pytest) all live here.
+
+[build-system]
+# How a *build tool* (pip) turns this source tree into an installable package.
+# Hatchling is a small, modern build backend with sensible defaults.
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "leakhound"
+version = "0.1.0"
+description = "Scan a directory for accidentally committed secrets and API keys."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Guy", email = "guyforsht10@gmail.com" }]
+keywords = ["security", "secrets", "scanner", "cli", "ci", "devsecops"]
+classifiers = [
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Topic :: Security",
+]
+# Runtime dependencies: what a *user* needs to run the tool.
+dependencies = [
+    "typer>=0.12",
+    "rich>=13.0",
+]
+
+[project.optional-dependencies]
+# Dev-only extras: installed with `pip install -e '.[dev]'`, never shipped to users.
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+
+[project.scripts]
+# This is the magic that turns the package into a real terminal command:
+# typing `leakhound` runs the `app` object in src/leakhound/cli.py.
+leakhound = "leakhound.cli:app"
+
+[tool.hatch.build.targets.wheel]
+# Because we use the "src layout", we tell the build backend where the package is.
+packages = ["src/leakhound"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+# A small, sane rule set: pycodestyle (E), pyflakes (F), import sorting (I),
+# flake8-bugbear (B) for likely bugs, and pyupgrade (UP) for modern syntax.
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
