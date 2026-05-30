@@ -9,6 +9,7 @@ contract to fill.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import Enum
 from pathlib import Path
 
 # Reveal this many characters at each end of a redacted secret. Showing a few
@@ -16,6 +17,21 @@ from pathlib import Path
 # secret is long enough that the hidden middle is still the bulk of it.
 _REVEAL = 4
 _MIN_LEN_TO_REVEAL = 12
+
+
+class Confidence(str, Enum):
+    """How much we trust a finding — this drives the CI exit-code policy.
+
+    HIGH = a known-format regex match (almost certainly a real key) -> fails CI.
+    LOW  = an entropy heuristic hit (could be a secret, could be a hash/UUID)
+           -> reported as a warning, only fails CI under --strict.
+
+    Subclassing ``str`` makes the value JSON-serializable and comparable to
+    plain strings, which keeps the --json report simple.
+    """
+
+    HIGH = "high"
+    LOW = "low"
 
 
 @dataclass(frozen=True)
@@ -30,6 +46,8 @@ class Finding:
     line_number: int
     rule: str  # which detector fired, e.g. "aws-access-key-id" / "high-entropy-string"
     match: str  # the raw candidate secret — redact before showing it to anyone
+    # Defaults to HIGH so a plain regex Finding is high-confidence; entropy passes LOW.
+    confidence: Confidence = Confidence.HIGH
 
     def redacted(self) -> str:
         """Return ``match`` with its middle masked, e.g. ``AKIA******MPLE``.

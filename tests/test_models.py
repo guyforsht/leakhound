@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from leakhound.models import Finding
+from leakhound.models import Confidence, Finding
 
 
 def test_finding_is_immutable():
@@ -11,6 +11,12 @@ def test_finding_is_immutable():
     f = Finding(path=Path("a.py"), line_number=3, rule="aws", match="secret")
     with pytest.raises(FrozenInstanceError):
         f.match = "tampered"  # type: ignore[misc]
+
+
+def test_confidence_defaults_to_high():
+    """A plain Finding (e.g. from regex) is high-confidence unless told otherwise."""
+    f = Finding(path=Path("a.py"), line_number=3, rule="aws", match="secret")
+    assert f.confidence is Confidence.HIGH
 
 
 def test_redacted_keeps_edges_of_long_secret():
