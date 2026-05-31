@@ -2,7 +2,7 @@
 
 > Scan a directory for accidentally committed secrets and API keys — and fail CI before they reach `main`.
 
-[![CI](https://github.com/your-username/leakhound/actions/workflows/ci.yml/badge.svg)](https://github.com/your-username/leakhound/actions/workflows/ci.yml)
+[![CI](https://github.com/guyforsht/leakhound/actions/workflows/ci.yml/badge.svg)](https://github.com/guyforsht/leakhound/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
@@ -11,8 +11,6 @@ likely secrets — AWS keys, GitHub/Slack tokens, private keys — using two com
 techniques: **regular-expression rules** for known key formats and a **Shannon-entropy
 heuristic** for unknown, random-looking strings. It prints a clean report and exits
 **non-zero** when it finds something, so you can drop it into CI as a guard.
-
-> ⚠️ Replace `your-username` in the badge/links above once you push this to GitHub.
 
 ## Demo
 
@@ -40,7 +38,7 @@ leaks the value into a terminal or CI log.
 Not on PyPI — install from source:
 
 ```bash
-git clone https://github.com/your-username/leakhound.git
+git clone https://github.com/guyforsht/leakhound.git
 cd leakhound
 python3 -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
