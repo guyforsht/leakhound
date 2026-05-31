@@ -1,3 +1,4 @@
+from leakhound.models import Confidence
 from leakhound.scanner import iter_files, scan_path
 
 
@@ -36,3 +37,26 @@ def test_scan_path_output_is_sorted(tmp_path):
     findings = scan_path(tmp_path)
     paths = [str(f.path) for f in findings]
     assert paths == sorted(paths)
+
+
+def test_scan_path_accepts_a_single_file(tmp_path):
+    leak = tmp_path / "leak.py"
+    leak.write_text("AWS=AKIAIOSFODNN7EXAMPLE\n")
+    findings = scan_path(leak)  # a file path, not a directory
+    assert len(findings) == 1
+    assert findings[0].rule == "aws-access-key-id"
+
+
+def test_scan_path_empty_dir_finds_nothing(tmp_path):
+    assert scan_path(tmp_path) == []
+
+
+def test_dedupe_keeps_highest_confidence(tmp_path):
+    # This token matches the github-token regex AND looks high-entropy, so both
+    # detectors fire on the same text. It should be reported once, as HIGH.
+    token = "ghp_A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"
+    (tmp_path / "f.py").write_text(f"TOKEN = '{token}'\n")
+    matches = [f for f in scan_path(tmp_path) if f.match == token]
+    assert len(matches) == 1
+    assert matches[0].rule == "github-token"
+    assert matches[0].confidence is Confidence.HIGH

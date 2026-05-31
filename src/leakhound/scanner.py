@@ -13,7 +13,7 @@ from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 
 from leakhound.detectors import entropy, regex_rules
-from leakhound.models import Finding
+from leakhound.models import Confidence, Finding
 
 # A "detector" is any function with this shape. Both of ours match it, so the
 # scanner can call them interchangeably and new detectors are trivial to add.
@@ -73,14 +73,34 @@ def _read_text(path: Path) -> str | None:
 
 
 def scan_path(root: Path, detectors: Iterable[ScanLine] = DEFAULT_DETECTORS) -> list[Finding]:
-    """Scan *root* and return all findings, sorted for stable, diffable output."""
-    findings: list[Finding] = []
+    """Scan *root*, returning findings de-duplicated and sorted for stable output."""
+    raw: list[Finding] = []
     for path in iter_files(root):
         text = _read_text(path)
         if text is None:
             continue
         for line_number, line in enumerate(text.splitlines(), start=1):
             for detector in detectors:
-                findings.extend(detector(path, line_number, line))
+                raw.extend(detector(path, line_number, line))
+    findings = _dedupe(raw)
     findings.sort(key=lambda f: (str(f.path), f.line_number, f.rule))
     return findings
+
+
+def _dedupe(findings: list[Finding]) -> list[Finding]:
+    """Collapse identical hits, keeping the highest-confidence one.
+
+    The same text on the same line can trip more than one detector — e.g. a real
+    GitHub token matches the ``github-token`` regex *and* looks high-entropy. We
+    keep the more trustworthy finding (HIGH beats LOW) so each secret is reported
+    exactly once.
+    """
+    best: dict[tuple[str, int, str], Finding] = {}
+    for f in findings:
+        key = (str(f.path), f.line_number, f.match)
+        current = best.get(key)
+        if current is None or (
+            current.confidence is Confidence.LOW and f.confidence is Confidence.HIGH
+        ):
+            best[key] = f
+    return list(best.values())
