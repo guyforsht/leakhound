@@ -19,7 +19,9 @@ from leakhound.scanner import scan_path
 app = typer.Typer(add_completion=False)
 
 
-@app.command()
+@app.command(
+    epilog="Exit codes: 0 = clean  ·  1 = secret(s) found  ·  2 = bad usage/path.",
+)
 def main(
     path: Annotated[
         Path,
